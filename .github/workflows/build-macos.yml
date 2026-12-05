@@ -15,6 +15,14 @@ on:
           - macos-latest
           - macos-15-intel
           - macos-26-intel
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        default: main
+      runner:
+        type: string
+        default: macos-latest
 
 permissions:
   contents: write
