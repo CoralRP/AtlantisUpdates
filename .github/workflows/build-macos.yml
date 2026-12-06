@@ -66,9 +66,6 @@ jobs:
         with:
           workspaces: client/src
 
-      - name: Check core.jar
-        run: ls -l build/core/*.jar
-
       - run: npm ci
 
       - name: Build and upload to the draft release
