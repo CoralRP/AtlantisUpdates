@@ -1,0 +1,70 @@
+name: Build Bootstrapper
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag o commit di AtlantisClient da compilare
+        type: string
+        default: main
+      publish:
+        description: Pubblica nella release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrapper:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client/bootstrapper
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: CoralRP/AtlantisClient
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.CLIENT_REPO_TOKEN }}
+          path: client
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/bootstrapper
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Hash
+        shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          sha256sum target/release/AtlantisLauncher.exe | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AtlantisLauncher
+          path: |
+            client/bootstrapper/target/release/AtlantisLauncher.exe
+            client/bootstrapper/Cargo.lock
+
+      - name: Publish
+        if: inputs.publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          if ! gh release view launcher --repo "$repo" > /dev/null 2>&1; then
+            gh release create launcher --repo "$repo" --latest=false --title "Atlantis Launcher" \
+              --notes "Scarica AtlantisLauncher.exe: installa, aggiorna e avvia sempre l'ultima versione di Atlantis Client."
+          fi
+          gh release upload launcher target/release/AtlantisLauncher.exe --repo "$repo"
+          echo "https://github.com/$repo/releases/download/launcher/AtlantisLauncher.exe" >> "$GITHUB_STEP_SUMMARY"
