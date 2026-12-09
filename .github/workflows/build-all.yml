@@ -21,7 +21,14 @@ permissions:
 
 # Each platform waits for the previous one: they all write to the same draft release and latest.json.
 jobs:
+  store:
+    uses: ./.github/workflows/build-store.yml
+    with:
+      ref: ${{ inputs.ref }}
+    secrets: inherit
+
   windows:
+    needs: store
     uses: ./.github/workflows/build-windows.yml
     with:
       ref: ${{ inputs.ref }}
