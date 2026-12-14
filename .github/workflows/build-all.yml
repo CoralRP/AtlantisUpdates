@@ -21,7 +21,15 @@ permissions:
 
 # Each platform waits for the previous one: they all write to the same draft release and latest.json.
 jobs:
+  macos:
+    uses: ./.github/workflows/build-macos.yml
+    with:
+      ref: ${{ inputs.ref }}
+      runner: ${{ inputs.macos_runner }}
+    secrets: inherit
+
   store:
+    needs: macos
     uses: ./.github/workflows/build-store.yml
     with:
       ref: ${{ inputs.ref }}
@@ -34,16 +42,8 @@ jobs:
       ref: ${{ inputs.ref }}
     secrets: inherit
 
-  macos:
-    needs: windows
-    uses: ./.github/workflows/build-macos.yml
-    with:
-      ref: ${{ inputs.ref }}
-      runner: ${{ inputs.macos_runner }}
-    secrets: inherit
-
   linux:
-    needs: macos
+    needs: windows
     uses: ./.github/workflows/build-linux.yml
     with:
       ref: ${{ inputs.ref }}
